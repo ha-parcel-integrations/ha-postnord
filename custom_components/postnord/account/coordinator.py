@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -84,6 +84,8 @@ class PostNordAccountCoordinator(DataUpdateCoordinator[list[dict]]):
         self.delivered: list[dict] = []
         self.outgoing_active: list[dict] = []
         self.outgoing_delivered: list[dict] = []
+        # id(parcel) -> the barcode its contents are stored under, rebuilt every poll.
+        self._parcel_codes: dict[int, str] = {}
         # None on the first update deliberately suppresses historical events.
         self._known_state: dict[str, ParcelStatus] | None = None
         self._known_delivery_times: dict[str, tuple[str | None, str | None]] | None = (
@@ -123,6 +125,23 @@ class PostNordAccountCoordinator(DataUpdateCoordinator[list[dict]]):
             parcel["contents"] = user_value
         return parcel
 
+    @callback
+    def async_reapply_contents(self) -> None:
+        """Re-read the contents store into the published parcels, without a poll."""
+        for parcel in [
+            *(self.data or []),
+            *self.delivered,
+            *self.outgoing_active,
+            *self.outgoing_delivered,
+        ]:
+            parcel["contents"] = None
+            user_value = self.contents_store.get(
+                self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+            )
+            if user_value is not None:
+                parcel["contents"] = user_value
+        self.async_update_listeners()
+
     async def _async_update_data(self) -> list[dict]:
         try:
             buckets = await self._client.async_get_tracking()
@@ -157,6 +176,11 @@ class PostNordAccountCoordinator(DataUpdateCoordinator[list[dict]]):
                 if is_archived(raw):
                     archived.add(parcel["barcode"])
 
+        self._parcel_codes = {
+            id(parcel): code
+            for bucket in (incoming, outgoing)
+            for code, parcel in bucket.items()
+        }
         self.known_codes = frozenset(
             normalize_code(code) for code in (*incoming, *outgoing)
         )
