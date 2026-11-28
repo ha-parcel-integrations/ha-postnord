@@ -284,13 +284,39 @@ async def test_untrack_parcel_drops_the_contents(hass):
     assert entry.options[CONF_PARCELS] == []
 
 
-async def test_untrack_parcel_skips_a_hub_that_is_not_loaded(hass):
-    entry = await _setup(hass, [HUB_CODE])
+async def test_untrack_parcel_forgets_the_contents_of_a_hub_that_is_not_loaded(
+    hass, hass_storage
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={},
+        unique_id=DOMAIN,
+        options={CONF_PARCELS: [{CONF_TRACKING_CODE: HUB_CODE}]},
+    )
+    entry.add_to_hass(hass)
+    key = STORE_KEY % entry.entry_id
+    hass_storage[key] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": key,
+        "data": {"by_code": {HUB_CODE: "Running shoes", UNTRACKED: "Winter socks"}},
+    }
+    async_setup_services(hass)
     entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
 
     await _call(hass, "untrack_parcel", {CONF_TRACKING_CODE: HUB_CODE})
 
     assert entry.options[CONF_PARCELS] == []
+    assert hass_storage[key]["data"] == {"by_code": {UNTRACKED: "Winter socks"}}
+
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    with _polls():
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    await _call(hass, "track_parcel", {CONF_TRACKING_CODE: HUB_CODE})
+
+    assert _store(entry).get(HUB_CODE) is None
+    assert _contents(entry, HUB_CODE) is None
 
 
 async def test_a_stored_value_survives_a_restart_of_the_entry(hass, hass_storage):
