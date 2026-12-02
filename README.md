@@ -51,6 +51,7 @@ A custom Home Assistant integration that tracks your [PostNord](https://www.post
 - For the account: a PostNord account, and a desktop browser for the one-time
   login
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -65,6 +66,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/postnord` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
