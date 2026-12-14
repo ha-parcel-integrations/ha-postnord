@@ -44,7 +44,7 @@ from ..status import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# Pre-release data collection. The keyless ``recipientview`` *populated* shape
+# Unconfirmed-data collection. The keyless ``recipientview`` *populated* shape
 # has never been diffed against the captured ``findByIdentifier`` sample — empty
 # responses are byte-identical, but a filled-in one has not been seen. So when a
 # real shipment comes back missing a field we map, log the field name **once** at
@@ -347,7 +347,7 @@ def normalize_parcel(raw: dict, *, include_history: bool = False) -> dict:
       :func:`format_dimensions`).
     * ``history`` is ``None`` when the option is off — the key still exists.
     """
-    # Pre-release: a populated shipment missing a field we map self-reports the
+    # A populated shipment missing a field we map self-reports the
     # recipientview reshape gap (see check_shipment_shape).
     check_shipment_shape(raw)
 

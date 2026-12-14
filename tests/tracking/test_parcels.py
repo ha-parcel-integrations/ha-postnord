@@ -328,7 +328,7 @@ def test_normalize_falls_back_to_status_code_without_text():
 
 
 # ---------------------------------------------------------------------------
-# check_shipment_shape (pre-release populated-shape self-report)
+# check_shipment_shape (populated-shape self-report)
 # ---------------------------------------------------------------------------
 
 
