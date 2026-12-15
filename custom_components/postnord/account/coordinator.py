@@ -3,7 +3,7 @@
 Exposes the same surface as the tracking coordinator — ``data`` is the active
 incoming parcels, ``delivered`` the retained delivered ones — so the sensor,
 calendar and diagnostics platforms need no source switch. Parcels the account
-sent live apart in ``outgoing_active`` / ``outgoing_delivered``, as on bpost.
+sent live apart in ``outgoing_active`` / ``outgoing_delivered``.
 """
 
 from __future__ import annotations

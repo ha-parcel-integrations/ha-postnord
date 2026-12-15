@@ -54,8 +54,8 @@ Where this repo diverges from it, that is recorded below under
 
 ## Carrier-specific decisions (integration only)
 
-**Two sources in one domain — `tracking/` and `account/` subpackages**,
-mirroring ha-bpost's split exactly. Each owns its client, coordinator and
+**Two sources in one domain — `tracking/` and `account/` subpackages**.
+Each owns its client, coordinator and
 normaliser; `api.py`, `coordinator.py` and `parcels.py` at package root are
 re-export shims kept so existing imports still resolve
 (`tests/test_compat_imports.py`). Tests mirror the split (`tests/tracking/`,
@@ -87,7 +87,7 @@ re-export shims kept so existing imports still resolve
   `outgoing_delivered`, read by the two account-only outgoing sensors.
 - **Direction follows the PostNord app**: only `userData.direction ==
   "OUTGOING"` is outgoing, anything else counts as incoming so a parcel can
-  never vanish (bpost's rule too). Outgoing parcels fire only
+  never vanish. Outgoing parcels fire only
   `_outgoing_parcel_status_changed` / `_outgoing_parcel_delivered` and never
   count toward incoming or awaiting pickup. A direction value other than
   `INCOMING`/`OUTGOING` warns once.
@@ -139,7 +139,7 @@ hub unloads, not the last entry. `deletedShipments` is never read, and a
 shipment in both buckets is listed once. Account polling never suspends (one
 batched call, fixed mid tier).
 
-**Account login: ha-dhl's pasted redirect, not a password.** The public app
+**Account login: a pasted redirect, not a password.** The public app
 client only redirects to `com.postnord.app://`, so the flow shows an
 authorize URL and takes the pasted redirect back. The PKCE verifier/state live
 in the flow instance only and are generated once per flow — a retry after a
