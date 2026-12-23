@@ -73,8 +73,11 @@ re-export shims kept so existing imports still resolve
   `statusText` sits on each item, measurements are `items[].dimensions` /
   `items[].weight`, the pickup point is `destinationDeliveryPoint.name`, and the
   consignee has no name (`receiver` stays `None`). The extractors try both
-  placements, so the tracker benefits too. Still unconfirmed: the ETA key on an
-  *active* account parcel (read from `estimatedTimeOfArrival`, as on the
+  placements, so the tracker benefits too. A booked home delivery carries a
+  real window on the item (`items[0].bookedDeliveryDateFrom`/`…To`, UTC,
+  confirmed 2026-12-22, #16) and wins over the ETA; the tracking route has not
+  been seen with it, so it stays account-only. Still unconfirmed: the ETA key on
+  an *active* account parcel (read from `estimatedTimeOfArrival`, as on the
   tracker), and a real `OUTGOING` parcel (the value itself is from the app).
 - **`CAPABILITIES_BY_VARIANT`** (`Tracking` / `Account`), `CAPABILITIES`
   aliased to `Tracking` for the docs-site table. Both variants fill every
@@ -121,8 +124,8 @@ re-export shims kept so existing imports still resolve
 - **Parcel contract:** `tracking/parcels.py` holds the shared helpers
   (`planned_window`, `planned_for_status`, `is_pickup`); the account source
   imports them. The single-instant ETA runs to 23:59:59 of that day in Home
-  Assistant's zone and is emptied at `at_pickup_point`, `returning` and
-  `delivered`. `pickup` is a named delivery point, else a status/event that
+  Assistant's zone (a booked account window keeps both its ends) and is
+  emptied at `at_pickup_point`, `returning` and `delivered`. `pickup` is a named delivery point, else a status/event that
   reached `at_pickup_point`, so it stays true once collected; `pickup_point` is
   only filled when `pickup` is true.
 

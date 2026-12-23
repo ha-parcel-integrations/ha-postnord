@@ -8,9 +8,11 @@ normaliser itself is not: which fields are trusted differs per source.
 Where the account list differs from the tracker — confirmed on a real account
 response 2026-09-27 — is in the placement: ``statusText`` sits on each item,
 not on the shipment; measurements are ``items[].dimensions`` / ``items[].weight``;
-and the pickup point is ``destinationDeliveryPoint.name``. The ETA is read from
-the tracker's ``estimatedTimeOfArrival`` key; no active account parcel has
-confirmed it yet.
+and the pickup point is ``destinationDeliveryPoint.name``. A booked home
+delivery carries its window on the item (``bookedDeliveryDateFrom`` /
+``bookedDeliveryDateTo``, UTC), confirmed on a real parcel 2026-12-22; without
+it the ETA is read from the tracker's ``estimatedTimeOfArrival`` key, which no
+active account parcel has confirmed yet.
 """
 
 from __future__ import annotations
@@ -93,6 +95,17 @@ def _first_item(raw: dict) -> dict:
     return {}
 
 
+def _planned_bounds(raw: dict) -> tuple[str | None, str | None]:
+    # A booked home-delivery slot is a real window and beats the single ETA.
+    item = _first_item(raw)
+    booked_from = to_iso_timestamp(item.get("bookedDeliveryDateFrom"))
+    booked_to = to_iso_timestamp(item.get("bookedDeliveryDateTo"))
+    if booked_from or booked_to:
+        return booked_from, booked_to
+    eta = raw.get("estimatedTimeOfArrival") or raw.get("publicTimeOfArrival")
+    return to_iso_timestamp(eta), None
+
+
 def is_outgoing(raw: dict) -> bool:
     """Whether the account sent this parcel rather than receives it.
 
@@ -135,14 +148,7 @@ def normalize_account_parcel(raw: dict, *, include_history: bool = False) -> dic
         status = ParcelStatus.OUT_FOR_DELIVERY
     delivered = status is ParcelStatus.DELIVERED or return_is_settled(status, events)
     planned_from, planned_to = planned_for_status(
-        status,
-        *planned_window(
-            to_iso_timestamp(
-                raw.get("estimatedTimeOfArrival") or raw.get("publicTimeOfArrival")
-            ),
-            None,
-            zone=local_zone(),
-        ),
+        status, *planned_window(*_planned_bounds(raw), zone=local_zone())
     )
     point_name = _pickup_point_name(raw, events)
     pickup = is_pickup(

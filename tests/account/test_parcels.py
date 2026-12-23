@@ -56,6 +56,27 @@ def test_eta_runs_to_the_end_of_its_day_until_delivered(amsterdam):
     assert normalize_account_parcel(raw)["planned_from"] is None
 
 
+def test_booked_delivery_window_fills_both_ends(amsterdam):
+    raw = account_active()
+    raw["estimatedTimeOfArrival"] = "2026-12-21T09:00:00Z"
+    raw["items"][0]["bookedDeliveryDateFrom"] = "2026-12-22T15:00:00Z"
+    raw["items"][0]["bookedDeliveryDateTo"] = "2026-12-22T21:00:00Z"
+    parcel = normalize_account_parcel(raw)
+    assert parcel["planned_from"] == "2026-12-22T15:00:00Z"
+    assert parcel["planned_to"] == "2026-12-22T21:00:00Z"
+    raw["status"] = "DELIVERED"
+    parcel = normalize_account_parcel(raw)
+    assert (parcel["planned_from"], parcel["planned_to"]) == (None, None)
+
+
+def test_booked_delivery_window_with_one_end_is_a_single_moment(amsterdam):
+    raw = account_active()
+    raw["items"][0]["bookedDeliveryDateFrom"] = "2026-12-22T15:00:00Z"
+    parcel = normalize_account_parcel(raw)
+    assert parcel["planned_from"] == "2026-12-22T15:00:00Z"
+    assert parcel["planned_to"] == "2026-12-22T23:59:59+01:00"
+
+
 def test_public_time_of_arrival_is_the_eta_fallback():
     raw = account_active()
     raw["publicTimeOfArrival"] = "2026-04-30T09:00:00Z"
