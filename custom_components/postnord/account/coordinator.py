@@ -127,19 +127,27 @@ class PostNordAccountCoordinator(DataUpdateCoordinator[list[dict]]):
 
     @callback
     def async_reapply_contents(self) -> None:
-        """Re-read the contents store into the published parcels, without a poll."""
-        for parcel in [
-            *(self.data or []),
-            *self.delivered,
-            *self.outgoing_active,
-            *self.outgoing_delivered,
-        ]:
-            parcel["contents"] = None
-            user_value = self.contents_store.get(
-                self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
-            )
-            if user_value is not None:
-                parcel["contents"] = user_value
+        """Re-read the contents store into the published parcels, without a poll.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        codes: dict[int, str] = {}
+
+        def reapplied(parcels: list[dict]) -> list[dict]:
+            fresh = []
+            for parcel in parcels:
+                code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+                copy = {**parcel, "contents": self.contents_store.get(code)}
+                codes[id(copy)] = code
+                fresh.append(copy)
+            return fresh
+
+        self.data = reapplied(self.data or [])
+        self.delivered = reapplied(self.delivered)
+        self.outgoing_active = reapplied(self.outgoing_active)
+        self.outgoing_delivered = reapplied(self.outgoing_delivered)
+        self._parcel_codes = codes
         self.async_update_listeners()
 
     async def _async_update_data(self) -> list[dict]:
