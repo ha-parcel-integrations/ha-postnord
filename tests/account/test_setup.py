@@ -80,13 +80,11 @@ async def test_account_entry_loads_without_services(hass):
     device = next(
         iter(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id))
     )
-    assert device.name == f"PostNord ({EMAIL})"
-    incoming = hass.states.get(
-        f"sensor.postnord_{EMAIL.replace('@', '_').replace('.', '_')}_incoming_parcels"
-    )
+    assert device.name == "PostNord account"
+    incoming = hass.states.get("sensor.postnord_account_incoming_parcels")
     assert incoming is not None
     assert incoming.state == "1"
-    prefix = f"sensor.postnord_{EMAIL.replace('@', '_').replace('.', '_')}"
+    prefix = "sensor.postnord_account"
     assert hass.states.get(f"{prefix}_outgoing_parcels").state == "0"
     assert hass.states.get(f"{prefix}_outgoing_delivered_parcels").state == "0"
 
@@ -108,7 +106,7 @@ async def test_a_tracked_parcel_that_gets_archived_loses_its_sensor(hass):
         await hass.async_block_till_done()
 
     assert registry.async_get_entity_id("sensor", DOMAIN, parcel_unique_id) is None
-    prefix = f"sensor.postnord_{EMAIL.replace('@', '_').replace('.', '_')}"
+    prefix = "sensor.postnord_account"
     assert hass.states.get(f"{prefix}_incoming_parcels").state == "0"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
